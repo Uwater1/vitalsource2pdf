@@ -81,10 +81,10 @@ platform_identifiers = (
     else {
         "home_url": "https://bookshelf.vitalsource.com",
         "jigsaw_url": "https://jigsaw.vitalsource.com",
-        "total_pages": "sc-knKHOI gGldJU",
+        "total_pages": "sc-wkwDy ebHWgB",
         "current_page": "InputControl__input-fbzQBk hDtUvs TextField__InputControl-iza-dmV iISUBf",
-        "page_loader": "sc-AjmGg dDNaMw",
-        "next_page": "IconButton__button-bQttMI gHMmeA sc-oXPCX mwNce",
+        "page_loader": "sc-ywFzA oRFH",
+        "next_page": "IconButton__iconWrapper-iGymLG gJPfaO",
     }
 )
 
