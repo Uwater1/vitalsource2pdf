@@ -116,7 +116,7 @@ def get_num_pages():
 
 
 def load_book_page(page_id):
-    driver.get(platform_identifiers["home_url"] + "/reader/books/{args.isbn}/pageid/{page_id}")
+    driver.get(platform_identifiers["home_url"] + f"/reader/books/{args.isbn}/pageid/{page_id}")
     get_num_pages()  # Wait for the page to load
     # Wait for the page loader animation to disappear
     while len(driver.find_elements(By.CLASS_NAME, platform_identifiers["page_loader"])):
