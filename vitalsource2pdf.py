@@ -397,7 +397,7 @@ if not args.skip_ocr:
     ocr_in = raw_pdf_file
     _, raw_pdf_file = tempfile.mkstemp()
     subprocess.run(
-        f'ocrmypdf -l {args.language} --title "{title}" --jobs $(nproc) --output-type pdfa "{ocr_in}" "{raw_pdf_file}"',
+        f'ocrmypdf -l {args.language} --title "{title}" --jobs $(sysctl -n hw.ncpu) --output-type pdfa "{ocr_in}" "{raw_pdf_file}"',
         shell=True,
     )
 else:
