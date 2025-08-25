@@ -1,0 +1,21 @@
+[project]
+name = "vitalsource2pdf"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "blinker==1.7.0",
+    "img2pdf>=0.6.1",
+    "pagelabels",
+    "pillow>=11.3.0",
+    "pypdf2>=3.0.1",
+    "selenium>=4.35.0",
+    "selenium-wire>=5.1.0",
+    "setuptools>=80.9.0",
+    "tqdm>=4.67.1",
+    "webdriver-manager>=4.0.2",
+]
+
+[tool.uv.sources]
+pagelabels = { git = "https://github.com/lovasoa/pagelabels-py.git" }
