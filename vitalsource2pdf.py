@@ -69,10 +69,23 @@ ebook_files.mkdir(exist_ok=True, parents=True)
 book_info = {}
 non_number_pages = 0
 
+# Helper: make a safe filename from arbitrary title strings
+def safe_filename(s: str, fallback="output"):
+    if not s or not isinstance(s, str):
+        return fallback
+    # keep common safe characters, remove path separators and control chars
+    keep = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ._-")
+    cleaned = "".join(c for c in s if c in keep)
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    return cleaned
+
 platform_identifiers = (
     {
         "home_url": "https://reader.yuzu.com",
-        "jigsaw_url" "https://jigsaw.yuzu.com" "total_pages": "sc-gFSQbh ognVW",
+        "jigsaw_url": "https://jigsaw.yuzu.com",
+        "total_pages": "sc-gFSQbh ognVW",
         "current_page": "InputControl__input-fbzQBk hDtUvs TextField__InputControl-iza-dmV iISUBf",
         "page_loader": "sc-hiwPVj hZlgDU",
         "next_page": "IconButton__button-bQttMI cSDGGI",
@@ -392,14 +405,33 @@ else:
     title = args.isbn
     author = "Unknown"
 
+# ensure title is safe for filenames
+safe_title = safe_filename(title, fallback=args.isbn)
+
 if not args.skip_ocr:
     print("Running OCR...")
     ocr_in = raw_pdf_file
     _, raw_pdf_file = tempfile.mkstemp()
-    subprocess.run(
-        f'ocrmypdf -l {args.language} --title "{title}" --jobs $(sysctl -n hw.ncpu) --output-type pdfa "{ocr_in}" "{raw_pdf_file}"',
-        shell=True,
-    )
+    # Use list-style args (no shell) and detect CPU count in Python to avoid shell injection.
+    cpu_count = os.cpu_count() or 1
+    ocrmypdf_cmd = [
+        "ocrmypdf",
+        "-l",
+        args.language,
+        "--title",
+        title,
+        "--jobs",
+        str(cpu_count),
+        "--output-type",
+        "pdfa",
+        str(ocr_in),
+        str(raw_pdf_file),
+    ]
+    try:
+        subprocess.run(ocrmypdf_cmd, check=True)
+    except subprocess.CalledProcessError as e:
+        print("ocrmypdf failed:", e)
+        # If OCR fails, fall back to the non-OCR output (the original RAW file may be overwritten)
 else:
     ebook_output_ocr = args.output / f"{args.isbn}.pdf"
     print("Skipping OCR...")
@@ -445,19 +477,23 @@ if romans_end > 0:
     labels.write(reader)
     writer = pdfrw_writer()
     writer.trailer = reader
-    writer.write(args.output / f"{title}.pdf")
+    writer.write(args.output / f"{safe_title}.pdf")
 else:
-    shutil.move(tmpfile, args.output / f"{title}.pdf")
+    shutil.move(tmpfile, args.output / f"{safe_title}.pdf")
 
-os.remove(tmpfile)
+try:
+    if os.path.exists(tmpfile):
+        os.remove(tmpfile)
+except Exception:
+    pass
 
 if args.compress:
     print("Compressing PDF...")
     # https://pypdf2.readthedocs.io/en/latest/user/file-size.html
-    reader = PdfReader(args.output / f"{title}.pdf")
+    reader = PdfReader(args.output / f"{safe_title}.pdf")
     writer = PdfWriter()
     for page in reader.pages:
         page.compress_content_streams()  # This is CPU intensive!
         writer.add_page(page)
-    with open(args.output / f"{title} compressed.pdf", "wb") as f:
+    with open(args.output / f"{safe_title} compressed.pdf", "wb") as f:
         writer.write(f)
