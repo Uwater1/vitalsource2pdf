@@ -11,7 +11,7 @@ from pathlib import Path
 import img2pdf
 import selenium
 from PIL import Image
-from PyPDF2 import PdfMerger, PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter
 from pagelabels import PageLabelScheme, PageLabels
 from pdfrw import PdfReader as pdfrw_reader
 from pdfrw import PdfWriter as pdfrw_writer
@@ -438,22 +438,24 @@ else:
 
 # Add metadata
 print("Adding metadata...")
-file_in = open(raw_pdf_file, "rb")
-pdf_reader = PdfReader(file_in)
-pdf_merger = PdfMerger()
-pdf_merger.append(file_in)
-
-pdf_merger.add_metadata({"/Author": author, "/Title": title, "/Creator": f"ISBN: {args.isbn}"})
-
-if "toc" in book_info.keys():
-    print("Creating TOC...")
-    for item in book_info["toc"]:
-        pdf_merger.add_outline_item(item["title"], int(item["cfi"].strip("/")) - 1)
-else:
-    print("Not creating TOC...")
-
 _, tmpfile = tempfile.mkstemp()
-pdf_merger.write(open(tmpfile, "wb"))
+with open(raw_pdf_file, "rb") as file_in:
+    reader = PdfReader(file_in)
+    writer = PdfWriter()
+    for page in reader.pages:
+        writer.add_page(page)
+
+    writer.add_metadata({"/Author": author, "/Title": title, "/Creator": f"ISBN: {args.isbn}"})
+
+    if "toc" in book_info.keys():
+        print("Creating TOC...")
+        for item in book_info["toc"]:
+            writer.add_outline_item(item["title"], int(item["cfi"].strip("/")) - 1)
+    else:
+        print("Not creating TOC...")
+
+    with open(tmpfile, "wb") as out_f:
+        writer.write(out_f)
 
 romans_end = 0
 for p in existing_page_files:
@@ -489,7 +491,7 @@ except Exception:
 
 if args.compress:
     print("Compressing PDF...")
-    # https://pypdf2.readthedocs.io/en/latest/user/file-size.html
+    # https://pypdf.readthedocs.io/en/latest/user/file-size.html
     reader = PdfReader(args.output / f"{safe_title}.pdf")
     writer = PdfWriter()
     for page in reader.pages:
